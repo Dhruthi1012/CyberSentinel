@@ -1,0 +1,9 @@
+Aug 16 22:15:01 server sshd[1001]: Failed password for admin from 192.168.1.50 port 54321 ssh2
+Aug 16 22:15:05 server sshd[1002]: Failed password for admin from 192.168.1.50 port 54322 ssh2
+Aug 16 22:15:09 server sshd[1003]: Failed password for admin from 192.168.1.50 port 54323 ssh2
+Aug 16 22:15:13 server sshd[1004]: Failed password for admin from 192.168.1.50 port 54324 ssh2
+Aug 16 22:15:17 server sshd[1005]: Failed password for admin from 192.168.1.50 port 54325 ssh2
+Aug 16 22:15:22 server sshd[1006]: Accepted password for admin from 192.168.1.50 port 54326 ssh2
+Aug 16 22:16:03 server sudo[1007]: admin : TTY=pts/0 ; PWD=/home/admin ; USER=root ; COMMAND=/bin/bash
+Aug 16 22:17:15 server sshd[1008]: Failed password for john from 10.0.0.25 port 43122 ssh2
+Aug 16 22:18:02 server sshd[1009]: Accepted password for john from 10.0.0.25 port 43123 ssh2

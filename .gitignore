@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.git/
+CyberSentinel_Submission/
+IBMP2939_prototype.zip
+ZIP_CHECK/
+*.db

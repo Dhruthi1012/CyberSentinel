@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CyberSentinel | SOC Dashboard</title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+
+        body {
+            background-color: #f4f6f9;
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+        }
+
+        .stat-card {
+            border: none;
+            border-radius: 12px;
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .stat-number {
+            font-size: 30px;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #6c757d;
+        }
+
+        .dashboard-card {
+            border: none;
+            border-radius: 12px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .severity-critical {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .severity-high {
+            color: #fd7e14;
+            font-weight: 600;
+        }
+
+        .severity-medium {
+            color: #ffc107;
+            font-weight: 600;
+        }
+
+        .severity-low {
+            color: #198754;
+            font-weight: 600;
+        }
+
+        .risk-badge {
+            font-weight: 600;
+        }
+
+        .live-dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            background-color: #dc3545;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+
+            100% {
+                opacity: 1;
+            }
+
+        }
+
+        .event-row {
+            border-left: 4px solid transparent;
+        }
+
+        .event-critical {
+            border-left-color: #dc3545;
+        }
+
+        .event-high {
+            border-left-color: #fd7e14;
+        }
+
+        .event-medium {
+            border-left-color: #ffc107;
+        }
+
+        .event-low {
+            border-left-color: #198754;
+        }
+
+        .event-time {
+            font-size: 13px;
+            color: #6c757d;
+        }
+
+        .event-type {
+            font-weight: 600;
+        }
+
+        .critical-card {
+            border-left: 4px solid #dc3545;
+        }
+
+        .investigate-btn {
+            cursor: pointer;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<!-- ============================================================
+     NAVBAR
+============================================================= -->
+
+<nav class="navbar navbar-dark bg-dark">
+
+    <div class="container-fluid">
+
+        <a
+            href="/dashboard/"
+            class="navbar-brand"
+        >
+            🔐 CyberSentinel
+        </a>
+
+        <div>
+
+            <a
+                href="/dashboard/"
+                class="btn btn-outline-light btn-sm me-2"
+            >
+                Dashboard
+            </a>
+
+            <a
+                href="/dashboard/incidents"
+                class="btn btn-outline-light btn-sm me-2"
+            >
+                Incidents
+            </a>
+
+            <a
+                href="/dashboard/rules"
+                class="btn btn-outline-light btn-sm"
+            >
+                Detection Rules
+            </a>
+
+        </div>
+
+    </div>
+
+</nav>
+
+
+<!-- ============================================================
+     MAIN CONTAINER
+============================================================= -->
+
+<div class="container-fluid mt-4 px-4">
+
+
+<!-- ============================================================
+     HEADER
+============================================================= -->
+
+<div
+    class="d-flex justify-content-between align-items-center mb-4"
+>
+
+    <div>
+
+        <h2>
+            Security Operations Center
+        </h2>
+
+        <p class="text-muted mb-0">
+            CyberSentinel Security Monitoring Dashboard
+        </p>
+
+    </div>
+
+    <div>
+
+        <span class="badge bg-success fs-6">
+
+            <span class="live-dot"></span>
+
+            SOC ONLINE
+
+        </span>
+
+        <button
+            type="button"
+            onclick="refreshDashboard()"
+            class="btn btn-outline-primary btn-sm ms-2"
+        >
+            🔄 Refresh
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- ============================================================
+     TOP STATISTICS
+============================================================= -->
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-3">
+
+        <div class="card stat-card shadow-sm">
+
+            <div class="card-body">
+
+                <div class="stat-label">
+                    SECURITY EVENTS
+                </div>
+
+                <div class="stat-number">
+                    {{ total_events }}
+                </div>
+
+                <small class="text-muted">
+                    Events processed
+                </small>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-md-3">
+
+        <div class="card stat-card shadow-sm">
+
+            <div class="card-body">
+
+                <div class="stat-label">
+                    TOTAL ALERTS
+                </div>
+
+                <div class="stat-number">
+                    {{ total_alerts }}
+                </div>
+
+                <small class="text-muted">
+                    Security alerts
+                </small>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-md-3">
+
+        <div class="card stat-card shadow-sm">
+
+            <div class="card-body">
+
+                <div class="stat-label">
+                    CRITICAL ALERTS
+                </div>
+
+                <div class="stat-number text-danger">
+                    {{ critical_alerts }}
+                </div>
+
+                <small class="text-muted">
+                    Immediate attention
+                </small>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-md-3">
+
+        <div class="card stat-card shadow-sm">
+
+            <div class="card-body">
+
+                <div class="stat-label">
+                    OPEN ALERTS
+                </div>
+
+                <div class="stat-number text-warning">
+                    {{ open_alerts }}
+                </div>
+
+                <small class="text-muted">
+                    Awaiting investigation
+                </small>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ============================================================
+     INCIDENT STATISTICS
+============================================================= -->
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-3">
+
+        <div class="card stat-card shadow-sm">
+
+            <div class="card-body">
+
+                <div class="stat-label">
+                    TOTAL INCIDENTS
+                </div>
+
+                <div class="stat-number">
+                    {{ total_incidents }}
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-md-3">
+
+        <div class="card stat-card shadow-sm">
+
+            <div class="card-body">
+
+                <div class="stat-label">
+                    OPEN
+                </div>
+
+                <div class="stat-number text-danger">
+                    {{ open_incidents }}
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-md-3">
+
+        <div class="card stat-card shadow-sm">
+
+            <div class="card-body">
+
+                <div class="stat-label">
+                    INVESTIGATING
+                </div>
+
+                <div class="stat-number text-primary">
+                    {{ investigating_incidents }}
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-md-3">
+
+        <div class="card stat-card shadow-sm">
+
+            <div class="card-body">
+
+                <div class="stat-label">
+                    CONTAINED / RESOLVED
+                </div>
+
+                <div class="stat-number text-success">
+                    {{ contained_incidents + resolved_incidents }}
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ============================================================
+     LIVE SECURITY ACTIVITY
+============================================================= -->
+
+<div class="row g-4 mb-4">
+
+
+    <!-- RECENT SECURITY EVENTS -->
+
+    <div class="col-lg-8">
+
+        <div class="card dashboard-card shadow-sm">
+
+            <div class="card-body">
+
+                <div
+                    class="d-flex justify-content-between align-items-center"
+                >
+
+                    <h5 class="mb-0">
+                        📡 Live Security Activity
+                    </h5>
+
+                    <span class="badge bg-success">
+                        Monitoring
+                    </span>
+
+                </div>
+
+                <hr>
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Time</th>
+
+                                <th>Source</th>
+
+                                <th>Event</th>
+
+                                <th>User</th>
+
+                                <th>Source IP</th>
+
+                                <th>Status</th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody>
+
+                            {% for event in recent_events %}
+
+                            <tr class="event-row
+                                {% if event.severity == 'CRITICAL' %}
+                                    event-critical
+                                {% elif event.severity == 'HIGH' %}
+                                    event-high
+                                {% elif event.severity == 'MEDIUM' %}
+                                    event-medium
+                                {% else %}
+                                    event-low
+                                {% endif %}
+                            ">
+
+                                <td class="event-time">
+
+                                    {{ event.timestamp.strftime("%H:%M:%S")
+                                       if event.timestamp else "-" }}
+
+                                </td>
+
+                                <td>
+                                    {{ event.source or "-" }}
+                                </td>
+
+                                <td class="event-type">
+                                    {{ event.event_type or "-" }}
+                                </td>
+
+                                <td>
+                                    {{ event.username or "-" }}
+                                </td>
+
+                                <td>
+                                    {{ event.source_ip or "-" }}
+                                </td>
+
+                                <td>
+
+                                    {% if event.status == "FAILED" %}
+
+                                        <span class="badge bg-danger">
+                                            FAILED
+                                        </span>
+
+                                    {% elif event.status == "SUCCESS" %}
+
+                                        <span class="badge bg-success">
+                                            SUCCESS
+                                        </span>
+
+                                    {% elif event.status %}
+
+                                        <span class="badge bg-secondary">
+                                            {{ event.status|upper }}
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="text-muted">
+                                            -
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                            {% else %}
+
+                            <tr>
+
+                                <td
+                                    colspan="6"
+                                    class="text-center text-muted"
+                                >
+                                    No security events available.
+                                </td>
+
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- RECENT CRITICAL ALERTS -->
+
+    <div class="col-lg-4">
+
+        <div class="card dashboard-card shadow-sm">
+
+            <div class="card-body">
+
+                <div
+                    class="d-flex justify-content-between align-items-center"
+                >
+
+                    <h5 class="mb-0">
+                        🚨 Critical Alerts
+                    </h5>
+
+                    <span class="badge bg-danger">
+                        {{ recent_critical_alerts|length }}
+                    </span>
+
+                </div>
+
+                <hr>
+
+
+                {% for alert in recent_critical_alerts %}
+
+                <div class="card critical-card shadow-sm mb-3">
+
+                    <div class="card-body">
+
+                        <div
+                            class="d-flex justify-content-between"
+                        >
+
+                            <strong>
+                                {{ alert.title }}
+                            </strong>
+
+                            <span class="badge bg-danger">
+                                {{ alert.risk_score }}
+                            </span>
+
+                        </div>
+
+
+                        <div class="small text-muted mt-2">
+
+                            User:
+                            {{ alert.username or "-" }}
+
+                        </div>
+
+
+                        <div class="small text-muted">
+
+                            IP:
+                            {{ alert.source_ip or "-" }}
+
+                        </div>
+
+
+                        <div class="mt-2">
+
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-danger investigate-btn"
+                                onclick="openAlert({{ alert.id }})"
+                            >
+                                Investigate
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {% else %}
+
+                <div class="text-center text-muted py-4">
+
+                    No critical alerts.
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ============================================================
+     SEARCH + FILTER
+============================================================= -->
+
+<div class="card dashboard-card shadow-sm mb-4">
+
+    <div class="card-body">
+
+        <h5 class="mb-3">
+            🔎 Alert Investigation
+        </h5>
+
+
+        <form
+            method="GET"
+            action="/dashboard/"
+            class="row g-3"
+        >
+
+            <div class="col-md-5">
+
+                <input
+                    type="text"
+                    name="search"
+                    class="form-control"
+                    placeholder="Search alert, user or IP..."
+                    value="{{ search }}"
+                >
+
+            </div>
+
+
+            <div class="col-md-3">
+
+                <select
+                    name="severity"
+                    class="form-select"
+                >
+
+                    <option value="">
+                        All Severities
+                    </option>
+
+                    <option
+                        value="CRITICAL"
+                        {% if selected_severity == "CRITICAL" %}
+                        selected
+                        {% endif %}
+                    >
+                        Critical
+                    </option>
+
+                    <option
+                        value="HIGH"
+                        {% if selected_severity == "HIGH" %}
+                        selected
+                        {% endif %}
+                    >
+                        High
+                    </option>
+
+                    <option
+                        value="MEDIUM"
+                        {% if selected_severity == "MEDIUM" %}
+                        selected
+                        {% endif %}
+                    >
+                        Medium
+                    </option>
+
+                    <option
+                        value="LOW"
+                        {% if selected_severity == "LOW" %}
+                        selected
+                        {% endif %}
+                    >
+                        Low
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="col-md-2">
+
+                <select
+                    name="status"
+                    class="form-select"
+                >
+
+                    <option value="">
+                        All Status
+                    </option>
+
+                    <option
+                        value="open"
+                        {% if selected_status == "open" %}
+                        selected
+                        {% endif %}
+                    >
+                        Open
+                    </option>
+
+                    <option
+                        value="resolved"
+                        {% if selected_status == "resolved" %}
+                        selected
+                        {% endif %}
+                    >
+                        Resolved
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="col-md-2">
+
+                <button
+                    type="submit"
+                    class="btn btn-primary w-100"
+                >
+                    Search
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<!-- ============================================================
+     CHARTS
+============================================================= -->
+
+<div class="row g-4 mb-4">
+
+
+    <div class="col-lg-6">
+
+        <div class="card dashboard-card shadow-sm">
+
+            <div class="card-body">
+
+                <h5>
+                    🚨 Alert Severity Distribution
+                </h5>
+
+                <div class="chart-container">
+
+                    <canvas id="severityChart"></canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-lg-6">
+
+        <div class="card dashboard-card shadow-sm">
+
+            <div class="card-body">
+
+                <h5>
+                    📊 Incident Status
+                </h5>
+
+                <div class="chart-container">
+
+                    <canvas id="incidentChart"></canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ============================================================
+     TOP THREATS
+============================================================= -->
+
+<div class="row g-4 mb-4">
+
+
+    <div class="col-lg-6">
+
+        <div class="card dashboard-card shadow-sm">
+
+            <div class="card-body">
+
+                <h5>
+                    🌐 Top Suspicious Source IPs
+                </h5>
+
+
+                <table class="table table-hover mt-3">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Source IP</th>
+
+                            <th>Alerts</th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for item in top_source_ips %}
+
+                        <tr>
+
+                            <td>
+                                {{ item.ip }}
+                            </td>
+
+                            <td>
+
+                                <span class="badge bg-danger">
+                                    {{ item.count }}
+                                </span>
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+
+                            <td
+                                colspan="2"
+                                class="text-center text-muted"
+                            >
+                                No source IP data available.
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-lg-6">
+
+        <div class="card dashboard-card shadow-sm">
+
+            <div class="card-body">
+
+                <h5>
+                    👤 Most Targeted Accounts
+                </h5>
+
+
+                <table class="table table-hover mt-3">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Username</th>
+
+                            <th>Alerts</th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for item in top_targeted_users %}
+
+                        <tr>
+
+                            <td>
+                                {{ item.username }}
+                            </td>
+
+                            <td>
+
+                                <span class="badge bg-warning text-dark">
+                                    {{ item.count }}
+                                </span>
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+
+                            <td
+                                colspan="2"
+                                class="text-center text-muted"
+                            >
+                                No user data available.
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ============================================================
+     RECENT ALERTS
+============================================================= -->
+
+<div class="card dashboard-card shadow-sm mb-5">
+
+    <div class="card-body">
+
+        <div
+            class="d-flex justify-content-between align-items-center"
+        >
+
+            <h5>
+                🚨 Recent Security Alerts
+            </h5>
+
+            <span class="badge bg-dark">
+                {{ recent_alerts|length }} shown
+            </span>
+
+        </div>
+
+
+        <div class="table-responsive mt-3">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+
+                        <th>Rule</th>
+
+                        <th>User</th>
+
+                        <th>Source IP</th>
+
+                        <th>Severity</th>
+
+                        <th>Risk</th>
+
+                        <th>Status</th>
+
+                        <th>Action</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for alert in recent_alerts %}
+
+                    <tr>
+
+                        <td>
+                            #{{ alert.id }}
+                        </td>
+
+                        <td>
+
+                            <strong>
+                                {{ alert.title }}
+                            </strong>
+
+                        </td>
+
+                        <td>
+                            {{ alert.username or "-" }}
+                        </td>
+
+                        <td>
+                            {{ alert.source_ip or "-" }}
+                        </td>
+
+                        <td>
+
+                            {% if alert.severity == "CRITICAL" %}
+
+                                <span class="severity-critical">
+                                    CRITICAL
+                                </span>
+
+                            {% elif alert.severity == "HIGH" %}
+
+                                <span class="severity-high">
+                                    HIGH
+                                </span>
+
+                            {% elif alert.severity == "MEDIUM" %}
+
+                                <span class="severity-medium">
+                                    MEDIUM
+                                </span>
+
+                            {% else %}
+
+                                <span class="severity-low">
+                                    LOW
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <td>
+
+                            <span class="badge bg-dark risk-badge">
+                                {{ alert.risk_score }}
+                            </span>
+
+                        </td>
+
+
+                        <td>
+
+                            {% if alert.status == "open" %}
+
+                                <span class="badge bg-warning text-dark">
+                                    OPEN
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-success">
+                                    {{ alert.status|upper }}
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <td>
+
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-primary investigate-btn"
+                                onclick="openAlert({{ alert.id }})"
+                            >
+                                Investigate
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+
+                        <td
+                            colspan="8"
+                            class="text-center text-muted"
+                        >
+                            No alerts found.
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+</div>
+
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================= -->
+
+<script>
+
+
+// ============================================================
+// OPEN ALERT
+// ============================================================
+
+function openAlert(alertId) {
+
+    console.log("Opening alert:", alertId);
+
+    window.location.href =
+        "/dashboard/alerts/" + alertId;
+
+}
+
+
+// ============================================================
+// DASHBOARD REFRESH
+// ============================================================
+
+function refreshDashboard() {
+
+    window.location.reload();
+
+}
+
+
+// ============================================================
+// ALERT SEVERITY CHART
+// ============================================================
+
+const severityCanvas =
+    document.getElementById("severityChart");
+
+if (severityCanvas) {
+
+    const severityContext =
+        severityCanvas.getContext("2d");
+
+    new Chart(
+        severityContext,
+        {
+
+            type: "doughnut",
+
+            data: {
+
+                labels: [
+                    "Critical",
+                    "High",
+                    "Medium",
+                    "Low"
+                ],
+
+                datasets: [
+
+                    {
+
+                        data: [
+                            {{ critical_alerts }},
+                            {{ high_alerts }},
+                            {{ medium_alerts }},
+                            {{ low_alerts }}
+                        ]
+
+                    }
+
+                ]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: {
+                        position: "bottom"
+                    }
+
+                }
+
+            }
+
+        }
+    );
+
+}
+
+
+// ============================================================
+// INCIDENT STATUS CHART
+// ============================================================
+
+const incidentCanvas =
+    document.getElementById("incidentChart");
+
+if (incidentCanvas) {
+
+    const incidentContext =
+        incidentCanvas.getContext("2d");
+
+    new Chart(
+        incidentContext,
+        {
+
+            type: "bar",
+
+            data: {
+
+                labels: [
+                    "Open",
+                    "Investigating",
+                    "Contained",
+                    "Resolved"
+                ],
+
+                datasets: [
+
+                    {
+
+                        label: "Incidents",
+
+                        data: [
+                            {{ open_incidents }},
+                            {{ investigating_incidents }},
+                            {{ contained_incidents }},
+                            {{ resolved_incidents }}
+                        ]
+
+                    }
+
+                ]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                scales: {
+
+                    y: {
+
+                        beginAtZero: true,
+
+                        ticks: {
+                            precision: 0
+                        }
+
+                    }
+
+                },
+
+                plugins: {
+
+                    legend: {
+                        display: false
+                    }
+
+                }
+
+            }
+
+        }
+    );
+
+}
+
+
+// ============================================================
+// AUTOMATIC REFRESH
+// ============================================================
+
+setInterval(
+    function () {
+
+        window.location.reload();
+
+    },
+    30000
+);
+
+
+</script>
+
+
+</body>
+
+</html>
